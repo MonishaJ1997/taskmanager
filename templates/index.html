@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container mt-5">
+    <h2 class="mb-4">Task Manager</h2>
+
+    <!-- Alert -->
+    <div id="alert-placeholder"></div>
+
+    <!-- Task Form -->
+    <form id="task-form" class="mb-4">
+        <div class="input-group">
+            <input type="text" class="form-control" id="task-title" placeholder="Enter task" required>
+            <button class="btn btn-primary" type="submit">Add Task</button>
+        </div>
+    </form>
+
+    <!-- Task Table -->
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Task</th>
+            </tr>
+        </thead>
+        <tbody id="task-table-body">
+            {% for task in tasks %}
+            <tr>
+                <td>{{ task.id }}</td>
+                <td>{{ task.title }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+document.getElementById("task-form").addEventListener("submit", async function(e) {
+    e.preventDefault();
+    const titleInput = document.getElementById("task-title");
+    const title = titleInput.value.trim();
+    if (!title) return;
+
+    try {
+        const response = await fetch("/api/tasks", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({title})
+        });
+
+        const result = await response.json();
+        if (response.ok) {
+            // Add to table
+            const tableBody = document.getElementById("task-table-body");
+            const newRow = document.createElement("tr");
+            newRow.innerHTML = `<td>${result.id}</td><td>${result.title}</td>`;
+            tableBody.appendChild(newRow);
+
+            // Show success alert
+            showAlert(`Task "${result.title}" added successfully!`, "success");
+            titleInput.value = "";
+        } else {
+            showAlert(result.error || "Failed to add task.", "danger");
+        }
+    } catch (err) {
+        showAlert("Error connecting to server.", "danger");
+    }
+});
+
+function showAlert(message, type) {
+    const placeholder = document.getElementById("alert-placeholder");
+    placeholder.innerHTML = `<div class="alert alert-${type} alert-dismissible fade show" role="alert">
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>`;
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
